@@ -9,29 +9,16 @@ describe("plugin manifest", () => {
   const plugin = readJson(".claude-plugin/plugin.json");
   const pkg = readJson("package.json");
 
-  it("registers the Hatchbox MCP server from the published package", () => {
+  it("registers the hosted Hatchbox Streamable HTTP MCP server", () => {
     const server = plugin.mcpServers.hatchbox;
-    expect(server.command).toBe("npx");
-    expect(server.args.some((a: string) => a.startsWith(pkg.name))).toBe(true);
+    expect(server.type).toBe("http");
+    expect(server.url).toBe("https://hatchbox.io/api/mcp");
+    expect(server.command).toBeUndefined();
+    expect(server.env).toBeUndefined();
   });
 
-  // Unpinned, `npx -y @hatchbox/hatchbox-mcp` serves whatever npx has cached rather than the
-  // latest release -- observed holding 0.7.0 hours after 0.8.0 was published. That gives version
-  // skew without giving freshness: the skill ships in the plugin, the server comes from npm, and
-  // nothing made them agree at runtime. Pinning means plugin 0.8.0 runs server 0.8.0, which is
-  // also what extends the skills drift guarantee past build time.
-  it("pins the server to the exact package version, so the two cannot drift", () => {
-    const args: string[] = plugin.mcpServers.hatchbox.args;
-    const spec = args.find((a) => a.startsWith(pkg.name));
-    expect(spec).toBe(`${pkg.name}@${pkg.version}`);
-  });
-
-  it("passes the API token through from the environment", () => {
-    expect(plugin.mcpServers.hatchbox.env.HATCHBOX_API_TOKEN).toBe("${HATCHBOX_API_TOKEN}");
-  });
-
-  it("stays version-locked to the npm package", () => {
-    expect(plugin.version).toBe(pkg.version);
+  it("uses a valid semantic version", () => {
+    expect(plugin.version).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
   // The version lived in three places and the test only covered two, so src/server.ts sat at
