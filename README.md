@@ -11,7 +11,7 @@ The official [Hatchbox](https://hatchbox.io) plugin for Claude Code. It connects
 
 Restart Claude Code, run `/mcp`, select `hatchbox`, and sign in to Hatchbox in your browser.
 
-Using another MCP client (Claude Desktop, Claude.ai, Cursor, Codex, VS Code), or an API token for headless use? Connect to the hosted server directly: see https://hatchbox.io/mcp.
+Using another MCP client (Claude Desktop, Claude.ai, Cursor, Codex, VS Code), or an API token for headless use? Connect to the hosted server directly: see https://hatchbox.io/mcp. The skill itself is Claude Code only.
 
 Coming from the old `npx @hatchbox/hatchbox-mcp` package? Remove that server entry from your client's MCP config and connect to `https://hatchbox.io/api/mcp` instead.
 
@@ -48,9 +48,6 @@ Your Heroku app is left intact throughout, so you can always roll back.
 1. Run `/plugin marketplace update hatchbox`
 2. Run `/plugin update hatchbox@hatchbox`
 3. Restart Claude Code
-
-Using a different MCP client? Configure the hosted server directly as described at https://hatchbox.io/mcp — the
-skill itself is Claude Code only.
 
 ## What you can ask
 

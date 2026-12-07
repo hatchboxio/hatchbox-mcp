@@ -1,13 +1,10 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-const SKILLS_DIR = fileURLToPath(new URL("../skills/", import.meta.url));
-
 describe("migrate-from-heroku gates", () => {
+  const skill = readFileSync(new URL("../skills/migrate-from-heroku/SKILL.md", import.meta.url), "utf8");
+
   it("keeps a Phase 2 completeness gate with its invariants intact", () => {
-    const skill = readFileSync(join(SKILLS_DIR, "migrate-from-heroku/SKILL.md"), "utf8");
     const gate = skill.split("### Completeness gate")[1];
     expect(gate, "SKILL.md has lost its Phase 2 completeness gate").toBeDefined();
 
@@ -16,7 +13,6 @@ describe("migrate-from-heroku gates", () => {
   });
 
   it("keeps the Phase 6 reconciliation gate intact", () => {
-    const skill = readFileSync(join(SKILLS_DIR, "migrate-from-heroku/SKILL.md"), "utf8");
     const gate = skill.split("### Reconciliation gate")[1];
     expect(gate, "SKILL.md has lost its reconciliation gate").toBeDefined();
 
@@ -27,7 +23,6 @@ describe("migrate-from-heroku gates", () => {
   });
 
   it("keeps the Phase 7 cutover gate intact", () => {
-    const skill = readFileSync(join(SKILLS_DIR, "migrate-from-heroku/SKILL.md"), "utf8");
     const gate = skill.split("### Cutover gate")[1];
     expect(gate, "SKILL.md has lost its cutover gate").toBeDefined();
 
