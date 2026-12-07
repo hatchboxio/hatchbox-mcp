@@ -180,23 +180,16 @@ On a Dockerfile cluster (the cluster's `deploy_strategy` is `docker`), each proc
 
 `hatchbox_update_cluster` changes only the cluster's weekly maintenance window: `maintenance_wday` (0 = Sunday), `maintenance_hour` (0-23) and `maintenance_time_zone` (an IANA name such as `America/Chicago` or `Etc/UTC`). A window needs all three, and passing `null` for all three removes it. The cluster's `next_maintenance_window_at` is in UTC; each server's `nightly_upgrade_time` is in the window's zone.
 
-## Legacy npm package & development
+## Development
 
-The Node.js stdio server in `src/` (`@hatchbox/hatchbox-mcp` on npm) is legacy and superseded by the hosted Streamable HTTP server at `https://hatchbox.io/api/mcp`. It stays in this repository for now, and the skill tests check tool names against it.
-
-To run tests or work on this repository locally:
+This repository holds the Claude Code plugin manifest and the `migrate-from-heroku` skill. The MCP server itself runs inside Hatchbox. The old npm stdio package, `@hatchbox/hatchbox-mcp`, is deprecated.
 
 ```bash
-git clone git@github.com:hatchboxio/hatchbox-mcp.git
-cd hatchbox-mcp
 npm install
-npm run dev    # run the legacy stdio server directly from src/ via tsx
-npm run build  # compile to build/
-npm start      # run the compiled build/index.js
-npm test       # run the test suite (plugin manifest, skill checks, and legacy server tests)
+npm test   # plugin manifest, skill checks, and the skill's shell scripts
 ```
 
-For local development against `bin/dev`, `HATCHBOX_BASE_URL` is typically `http://app.lvh.me:3000/api/v1`.
+`test/hosted-tools.txt` lists the hosted server's tool names, which the skill tests check against. Regenerate it when tools are added or renamed; the command is at the top of the file.
 
 ## Notes
 

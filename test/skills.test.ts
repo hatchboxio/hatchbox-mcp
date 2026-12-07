@@ -1,11 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { beforeAll, describe, expect, it } from "vitest";
-import { HatchboxClient } from "./client.js";
-import { createServer } from "./server.js";
+import { describe, expect, it } from "vitest";
 
 const SKILLS_DIR = fileURLToPath(new URL("../skills/", import.meta.url));
 
@@ -18,19 +14,13 @@ function markdownFiles(dir: string): string[] {
 }
 
 describe("skill tool references", () => {
-  let registered: Set<string>;
-
-  beforeAll(async () => {
-    const client = new HatchboxClient({ baseUrl: "https://example.invalid", token: "test" });
-    const server = createServer(client);
-    const [serverTransport, clientTransport] = InMemoryTransport.createLinkedPair();
-    const mcpClient = new Client({ name: "test-client", version: "0.0.1" });
-    await Promise.all([server.connect(serverTransport), mcpClient.connect(clientTransport)]);
-    const { tools } = await mcpClient.listTools();
-    // The skill runs against the hosted server (PR #6), which has tools this package lacks, and it names
-    // hatchbox_get_app's hatchbox_domain field, which the tool-name pattern below also matches
-    registered = new Set([...tools.map((t) => t.name), "hatchbox_list_env_vars", "hatchbox_domain"]);
-  });
+  // hatchbox_domain is a field on hatchbox_get_app, which the tool-name pattern below also matches
+  const registered = new Set([
+    ...readFileSync(new URL("./hosted-tools.txt", import.meta.url), "utf8")
+      .split("\n")
+      .filter((line) => line.startsWith("hatchbox_")),
+    "hatchbox_domain",
+  ]);
 
   it("finds skill markdown to check", () => {
     expect(markdownFiles(SKILLS_DIR).length).toBeGreaterThan(0);
@@ -67,7 +57,7 @@ describe("skill tool references", () => {
     expect(gate, "rollback depends on Heroku still holding its data").toMatch(/rollback/i);
   });
 
-  it("names only tools the server registers", () => {
+  it("names only tools the hosted server lists", () => {
     for (const file of markdownFiles(SKILLS_DIR)) {
       const referenced = new Set(readFileSync(file, "utf8").match(/hatchbox_[a-z_]+/g) ?? []);
       for (const name of referenced) {
