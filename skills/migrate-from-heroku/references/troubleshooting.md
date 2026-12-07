@@ -75,6 +75,6 @@ and the previous jobs stay as they were.
 ## A 422 on env var creation
 
 The name already exists — almost always because a database attachment created it, or it is one
-Hatchbox sets on every new native app (`PORT`, `LD_PRELOAD`). `hatchbox_list_env_vars` shows what is
-there. Do not retry with `update` — overwriting an attachment's connection string points the app
-at nothing.
+Hatchbox sets on every new native app (`PORT`, `LD_PRELOAD`). `hatchbox_list_env_vars` shows
+what is there. Do not retry with `update` — overwriting an attachment's connection string points
+the app at nothing.

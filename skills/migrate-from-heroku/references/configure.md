@@ -1,8 +1,7 @@
 # Phase 4 — configure
 
 The ordering below is load-bearing for two reasons: process auto-detection must not be
-suppressed, and an attachment's env var name is only known once the attach response returns
-it.
+suppressed, and env vars can only be created once you know which names the attachments took.
 
 ## 1. Create the app
 

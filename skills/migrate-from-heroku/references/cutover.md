@@ -5,12 +5,11 @@ and go back.
 
 ## Before picking the date
 
-New clusters reboot their servers in a weekly maintenance window — Sunday, starting between 1
-and 4am in the user's time zone, unless someone changed it. A reboot in the middle of a restore
-or a deploy is the worst-timed failure this migration can have. `hatchbox_get_cluster` returns
-`next_maintenance_window_at` (UTC); the window lasts three hours. Schedule both the Phase 6
-rehearsal and the cutover clear of it. If they cannot be, ask the user before moving the window
-with `hatchbox_update_cluster`.
+New clusters reboot their servers in a weekly three-hour maintenance window, early Sunday morning
+in the user's time zone by default. A reboot mid-restore or mid-deploy is the worst-timed failure
+this migration can have. `hatchbox_get_cluster` returns `next_maintenance_window_at` (UTC).
+Schedule both the Phase 6 rehearsal and the cutover clear of it; if they cannot be, ask the user
+before moving the window with `hatchbox_update_cluster`.
 
 ## 24 hours ahead
 
