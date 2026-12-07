@@ -6,7 +6,7 @@ only — never values**.
 
 ## drop — Heroku injects these; Hatchbox does not need them
 
-- `PORT`, `LD_PRELOAD` — Hatchbox sets both on every new app (`PORT` for socket activation,
+- `PORT`, `LD_PRELOAD` — Hatchbox sets both on every new app on a native (non-Docker) cluster (`PORT` for socket activation,
   `LD_PRELOAD=libjemalloc.so.2` for jemalloc), so they are still listed after the migration.
   Creating either 422s.
 - `DYNO`, `DYNO_RAM` (`WEB_CONCURRENCY` is a judgment call — see below, do not blanket-drop it)
