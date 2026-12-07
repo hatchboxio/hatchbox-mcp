@@ -8,8 +8,6 @@ This repository also ships the official Claude Code plugin, which registers `htt
 
 ## Setup
 
-**Hosted endpoint:** `https://hatchbox.io/api/mcp` (Streamable HTTP with OAuth 2.1 browser sign-in)
-
 ### Claude Code (recommended — includes the `migrate-from-heroku` skill)
 
 ```
@@ -102,13 +100,10 @@ For headless/CI environments or clients that don't support OAuth 2.1 yet, you ca
 
 The `@hatchbox/hatchbox-mcp` npm package is legacy and superseded by the hosted server at `https://hatchbox.io/api/mcp`.
 
-- **Existing Claude Code plugin users:** update to plugin `1.0.0` or newer:
-  ```
-  /plugin marketplace update hatchbox
-  /plugin update hatchbox@hatchbox
-  ```
-  Restart Claude Code, run `/mcp`, and sign in to Hatchbox in your browser. Once connected, you can remove `HATCHBOX_API_TOKEN` from your shell profile and revoke the old token at https://hatchbox.io/api_tokens if nothing else uses it.
-- **Existing `npx @hatchbox/hatchbox-mcp` users:** remove your old stdio server entry (for example `claude mcp remove hatchbox` in Claude Code, or delete the `command: "npx"` block from your client's MCP config) and configure `https://hatchbox.io/api/mcp` using the client instructions above. Once connected via OAuth, you can remove `HATCHBOX_API_TOKEN` from your config or shell profile and revoke the unused token at https://hatchbox.io/api_tokens.
+- **Existing Claude Code plugin users:** update to plugin `1.0.0` or newer as described in [Updating](#updating), then run `/mcp` and sign in to Hatchbox in your browser.
+- **Existing `npx @hatchbox/hatchbox-mcp` users:** remove your old stdio server entry (for example `claude mcp remove hatchbox` in Claude Code, or delete the `command: "npx"` block from your client's MCP config) and configure `https://hatchbox.io/api/mcp` using the client instructions above.
+
+Once connected, you can remove `HATCHBOX_API_TOKEN` from your config or shell profile and revoke the old token at https://hatchbox.io/api_tokens if nothing else uses it.
 
 ## Migrating from Heroku
 
@@ -157,7 +152,7 @@ One tool per operation, each with a `readOnlyHint` or `destructiveHint` annotati
 | User | `hatchbox_get_me` | — |
 | Apps | `hatchbox_get_app` | `hatchbox_create_app`, `hatchbox_update_app`, `hatchbox_rename_app`, `hatchbox_enable_app_maintenance`, `hatchbox_disable_app_maintenance`, `hatchbox_restart_app`, `hatchbox_deploy_app`, `hatchbox_enable_app_auto_deploy`, `hatchbox_disable_app_auto_deploy` |
 | Domains | `hatchbox_list_domains`, `hatchbox_get_domain` | `hatchbox_create_domain`, `hatchbox_update_domain`, `hatchbox_delete_domain` |
-| Env vars | — | `hatchbox_create_env_vars`, `hatchbox_update_env_vars`, `hatchbox_delete_env_vars` |
+| Env vars | `hatchbox_list_env_vars` (names only) | `hatchbox_create_env_vars`, `hatchbox_update_env_vars`, `hatchbox_delete_env_vars` |
 | Processes | `hatchbox_list_processes`, `hatchbox_get_process` | `hatchbox_create_process`, `hatchbox_update_process`, `hatchbox_delete_process`, `hatchbox_enable_process`, `hatchbox_disable_process`, `hatchbox_restart_process` |
 | Cron jobs | `hatchbox_list_cron_jobs`, `hatchbox_get_cron_job` | `hatchbox_create_cron_job`, `hatchbox_update_cron_job`, `hatchbox_delete_cron_job` |
 | Databases | `hatchbox_list_app_databases`, `hatchbox_get_app_database`, `hatchbox_list_cluster_databases`, `hatchbox_get_cluster_database` | `hatchbox_create_database`, `hatchbox_update_database`, `hatchbox_attach_database`, `hatchbox_detach_database` |

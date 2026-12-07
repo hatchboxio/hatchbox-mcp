@@ -10,15 +10,7 @@ describe("plugin manifest", () => {
   const pkg = readJson("package.json");
 
   it("registers the hosted Hatchbox Streamable HTTP MCP server", () => {
-    const server = plugin.mcpServers.hatchbox;
-    expect(server.type).toBe("http");
-    expect(server.url).toBe("https://hatchbox.io/api/mcp");
-    expect(server.command).toBeUndefined();
-    expect(server.env).toBeUndefined();
-  });
-
-  it("uses a valid semantic version", () => {
-    expect(plugin.version).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(plugin.mcpServers.hatchbox).toEqual({ type: "http", url: "https://hatchbox.io/api/mcp" });
   });
 
   // The version lived in three places and the test only covered two, so src/server.ts sat at

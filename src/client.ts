@@ -153,7 +153,7 @@ export function clientFromEnv(): HatchboxClient {
       baseUrl,
       token: "",
       configError:
-        "HATCHBOX_API_TOKEN is not set. Create one at https://hatchbox.io/api_tokens and set it in the MCP server config (for the Claude Code plugin, export it in the environment you launch Claude Code from).",
+        "HATCHBOX_API_TOKEN is not set. Create one at https://hatchbox.io/api_tokens and set it in the MCP server config.",
     });
   }
 
