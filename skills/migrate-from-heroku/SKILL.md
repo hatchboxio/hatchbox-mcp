@@ -43,17 +43,15 @@ Do not proceed past Phase 0 until `hatchbox_get_me` returns a user.
 
 ## Phase 1 — Inventory (read-only)
 
-Read `references/heroku-inventory.md`, then run `scripts/heroku_inventory.sh` from this skill's
-directory (not the app's), with the app's repo as the working directory:
+Read `references/heroku-inventory.md`, then run this with the app's repo as the working directory:
 
 ```bash
 <this skill's directory>/scripts/heroku_inventory.sh <heroku-app-name>
 ```
 
 It writes `.hatchbox/inventory.json`. **Append `.hatchbox/inventory.json` to `.gitignore` before
-running it** — the file contains every config var in plaintext. Ignore that file, not the whole
-`.hatchbox/` directory: Hatchbox reads `.hatchbox/cron.yml` and its deploy hooks from the repo, so
-they must stay committable.
+running it** — it holds every config var in plaintext. Ignore only that file: `.hatchbox/cron.yml`
+lives beside it and is committed.
 
 ## Phase 2 — Plan (the review gate)
 
@@ -101,9 +99,6 @@ Read `references/configure.md`. Order is load-bearing: create app → create and
 (reading injected env var names off the responses) → create env vars → set `post_deploy_script`.
 **Do not create processes here.** Cron jobs go in the repo in Phase 5. Domains wait for Phase 7.
 
-Also record the app's `<hashid>.hatchboxapp.com` hostname here — `hatchbox_get_app` returns it as
-`hatchbox_domain` — because Phases 6 and 7 both smoke test against it.
-
 ## Phase 5 — Repo branch
 
 Read `references/rails-changes.md`. Branch `hatchbox-migration`, make the edits — including
@@ -112,7 +107,9 @@ Push nothing without approval; a failing suite stops the phase.
 
 ## Phase 6 — Deploy and rehearse
 
-**This runs days before cutover. It is what makes the real cutover boring.**
+**This runs days before cutover. It is what makes the real cutover boring.** Schedule it and the
+cutover clear of the cluster's maintenance window — see "Before picking the date" in
+`references/cutover.md`.
 
 1. `hatchbox_deploy_app`, then poll `hatchbox_get_log` to a terminal state. On failure read the
    log body and diagnose against `references/troubleshooting.md` — never report a bare failure.
@@ -121,7 +118,7 @@ Push nothing without approval; a failing suite stops the phase.
 4. **Re-run the release phase after the restore.** This phase deploys before it restores, so the
    restore reverts anything `post_deploy_script` wrote to the source platform's values. Redeploy
    before smoke testing. (Phase 7 restores before deploying and does not need this.)
-5. Smoke test against the Hatchbox hostname recorded in Phase 4, exercising credential paths.
+5. Smoke test against the app's Hatchbox hostname (`hatchbox_domain`), exercising credential paths.
 
 ### Reconciliation gate — run before leaving Phase 6
 
@@ -136,11 +133,6 @@ Push nothing without approval; a failing suite stops the phase.
 ## Phase 7 — Cutover
 
 Read `references/cutover.md`. Everything here was rehearsed in Phase 6.
-
-Pick the window with the cluster's maintenance window in view: new clusters may reboot weekly
-(Sunday, opening between 1 and 4am local, by default, for three hours), and
-`hatchbox_get_cluster` returns `next_maintenance_window_at`. Neither the rehearsal nor the
-cutover may overlap it.
 
 TTL down 24h ahead → maintenance on → scale **every** dyno type to 0 → **delete the Heroku
 Scheduler jobs** → final capture → Hatchbox maintenance on → restore → deploy → maintenance off →

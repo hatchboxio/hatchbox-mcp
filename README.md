@@ -95,7 +95,7 @@ Your Heroku app is left intact throughout, so you can always roll back.
 16. Ask Claude to call `hatchbox_get_me` and confirm it returns your user
 17. `cd` into the Rails app's repo and make sure `git status` is clean
 18. Ask Claude to run the `migrate-from-heroku` skill on your Heroku app, giving it the Heroku app name
-19. Answer what it stops to ask for: your Heroku Scheduler jobs, approval of the generated `MIGRATION.md`, your app's `<hashid>.hatchboxapp.com` hostname from the dashboard, fresh credentials for any add-ons you're re-signing up for, and the output of the database restore commands you run on the server
+19. Answer what it stops to ask for: your Heroku Scheduler jobs, approval of the generated `MIGRATION.md`, fresh credentials for any add-ons you're re-signing up for, and the output of the database restore commands you run on the server
 20. Stop after Phase 6 unless you have a custom domain you control and are prepared for a real cutover — Phase 7 has not been tested yet
 21. Report anything that was wrong, confusing, or needed a workaround at https://github.com/hatchboxio/hatchbox-mcp/issues, noting which phase it happened in
 

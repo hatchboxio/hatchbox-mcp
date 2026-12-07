@@ -45,6 +45,5 @@ load.
 ## Verify before leaving the phase
 
 Confirm the roles actually present against the roles required, and **stop here on a mismatch**
-rather than discovering it after cutover. A cluster whose only server lacks `cron` takes an app,
-env vars, a database and a `cron.yml` without complaint — its scheduled jobs just never run, and
-nothing reports it.
+rather than discovering it after cutover — a missing `cron` role is never reported anywhere
+else.

@@ -8,10 +8,9 @@ and go back.
 New clusters reboot their servers in a weekly maintenance window — Sunday, starting between 1
 and 4am in the user's time zone, unless someone changed it. A reboot in the middle of a restore
 or a deploy is the worst-timed failure this migration can have. `hatchbox_get_cluster` returns
-`next_maintenance_window_at` (UTC) plus `maintenance_wday`, `maintenance_hour` and
-`maintenance_time_zone`; the window lasts three hours. Schedule both the Phase 6 rehearsal and the
-cutover clear of it. If they cannot be, ask the user before moving the window with
-`hatchbox_update_cluster`.
+`next_maintenance_window_at` (UTC); the window lasts three hours. Schedule both the Phase 6
+rehearsal and the cutover clear of it. If they cannot be, ask the user before moving the window
+with `hatchbox_update_cluster`.
 
 ## 24 hours ahead
 
@@ -38,8 +37,7 @@ old value is still cached when you flip.
 7. `hatchbox_deploy_app`, poll `hatchbox_get_log` to terminal.
 8. `hatchbox_disable_app_maintenance`, and have the user switch "Run cron jobs on this app" back
    on if it was turned off for the rehearsal.
-9. Smoke test against the **Hatchbox hostname** recorded in Phase 4 (`<hashid>.hatchboxapp.com`,
-   the `hatchbox_domain` field of `hatchbox_get_app`), before any DNS change.
+9. Smoke test against the app's **Hatchbox hostname** (`hatchbox_domain`), before any DNS change.
 10. `hatchbox_create_domain` with `app_id` and `name`, then point DNS at the server and verify —
     read the SSL section below first, because the order here decides how long TLS is broken.
 

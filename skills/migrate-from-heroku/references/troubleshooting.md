@@ -68,13 +68,13 @@ GitHub: `gh repo view <path> --json nameWithOwner,isPrivate`.
 ## Cron jobs that never run
 
 No server in the cluster carries the `cron` role. `.hatchbox/cron.yml` still syncs, so the jobs
-appear in Hatchbox and simply never fire; creating one through the API 422s instead. Phase 3 was
-supposed to catch this. If a deploy log says it couldn't sync `.hatchbox/cron.yml`, the file is
-invalid — the message names the problem, and the previous jobs stay as they were.
+appear in Hatchbox and simply never fire. Phase 3 was supposed to catch this. If a deploy log
+says it couldn't sync `.hatchbox/cron.yml`, the file is invalid — the message names the problem,
+and the previous jobs stay as they were.
 
 ## A 422 on env var creation
 
 The name already exists — almost always because a database attachment created it, or it is one
 Hatchbox sets on every new app (`PORT`, `LD_PRELOAD`). `hatchbox_list_env_vars` shows what is
-there. Do not retry with `update`; work out which attachment owns it first, because overwriting
-a live connection string points the app at nothing.
+there. Do not retry with `update` — overwriting an attachment's connection string points the app
+at nothing.

@@ -6,14 +6,12 @@ only — never values**.
 
 ## drop — Heroku injects these; Hatchbox does not need them
 
-- `PORT` — Hatchbox sets it per process via socket activation. Because the platform supplies it
-  on **both** sides, a post-migration check that treats a still-present `PORT` as a leftover you
-  wrongly recreated will report a false failure. Confirm against your own ledger instead: if you
-  never created it, it is the platform's.
+- `PORT`, `LD_PRELOAD` — Hatchbox sets both on every new app (`PORT` for socket activation,
+  `LD_PRELOAD=libjemalloc.so.2` for jemalloc), so they are still listed after the migration.
+  Creating either 422s.
 - `DYNO`, `DYNO_RAM` (`WEB_CONCURRENCY` is a judgment call — see below, do not blanket-drop it)
-- `JEMALLOC_ENABLED`, `JEMALLOC_VERSION` — the jemalloc buildpack's switches. A new Hatchbox app
-  already preloads jemalloc through `LD_PRELOAD=libjemalloc.so.2`, which Hatchbox sets alongside
-  `PORT`. Do not create `PORT` or `LD_PRELOAD`: both already exist, so either fails with a 422.
+- `JEMALLOC_ENABLED`, `JEMALLOC_VERSION` — the jemalloc buildpack's switches; `LD_PRELOAD`
+  replaces them.
 - `HEROKU_*` — all of them, including the dyno-metadata labs vars. **Grep the source before you
   drop them**, see below.
 - Any add-on var whose add-on is bucketed **drop** in `references/addons.md`.
@@ -32,11 +30,10 @@ grep -rn 'ENV\["HEROKU_' app lib bin config
 ```
 
 For each hit, decide what supplies the value now. The common one is `HEROKU_SLUG_COMMIT` for a
-deploy/revision marker. Hatchbox does **not** write a `REVISION` file and does not give the
-running app a revision variable: `REVISION` (the deployed commit) is an env var only inside the
-deploy's own scripts. If the app needs the revision at runtime, have `build_script` write it into
-the release — `echo "$REVISION" > REVISION` — and read that file. A blank revision breaks nothing
-at deploy time and is invisible until someone needs to know what is running.
+deploy/revision marker. Hatchbox exposes the deployed commit as `$REVISION` only inside deploy
+scripts, and writes no `REVISION` file. If the app needs it at runtime, have `build_script` run
+`echo "$REVISION" > REVISION` and read that file. A blank revision breaks nothing at deploy time
+and is invisible until someone needs to know what is running.
 
 Check the Heroku side too before calling it a regression — `HEROKU_SLUG_COMMIT` only exists when
 the dyno-metadata labs feature is enabled, so on many apps the value was already blank and the
@@ -65,13 +62,13 @@ MIGRATION.md** saying what happened to it and why.
 
 | Var | Label | Reason to state |
 |---|---|---|
-| `RAILS_LOG_TO_STDOUT` | keep **if** `config/environments/production.rb` reads it, else drop | Hatchbox runs app processes under systemd and collects stdout. Where the app's config still switches on this var, dropping it sends logs to `log/production.log`, where nothing reads them. Where nothing reads it, it is inert — grep before labelling |
-| `RAILS_SERVE_STATIC_FILES` | keep **if** `config/environments/production.rb` reads it, else drop | Caddy reverse-proxies to the app rather than serving `public/` itself, so Rails must keep serving assets. Where the config gates that on this var, dropping it breaks assets; where nothing reads it, it is inert |
+| `RAILS_LOG_TO_STDOUT` | keep **if** `config/environments/production.rb` reads it, else drop | Hatchbox collects stdout; where production.rb switches logging on this var, dropping it sends logs to `log/production.log`, where nothing reads them |
+| `RAILS_SERVE_STATIC_FILES` | keep **if** `config/environments/production.rb` reads it, else drop | Caddy proxies to the app rather than serving `public/`; where production.rb gates asset serving on this var, dropping it breaks assets |
 | `WEB_CONCURRENCY` | re-point | Do not copy the value. It was sized for a dyno's memory; re-derive it from the Hatchbox server's RAM and say what you set and why |
 | `RAILS_MAX_THREADS` | keep | Carry the value, but check it against the database pool size — this is the input to pool sizing, and a mismatch shows up as connection timeouts under load, not at boot |
 | `RACK_TIMEOUT_SERVICE_TIMEOUT` | keep **if** `rack-timeout` is in `Gemfile.lock`, else drop | The variable is inert without the gem. Check `local.gems` rather than assuming |
 | `LANG` | drop **if** the server's locale is UTF-8, else keep | Run `locale` on the server before dropping it. The risk is **not** the Rails app: requiring `rails` forces `Encoding.default_external`/`default_internal` to UTF-8 (`railties/lib/rails.rb`), so anything loading Rails — `bin/rails runner`, rake tasks, the console — is immune. Exposed instead is any process that runs Ruby *without* loading Rails: a release step or cron entry shelling to plain `ruby`, admin scripts. Those get US-ASCII and raise on the first non-ASCII byte. Because Rails masks it, **you cannot detect this by exercising the app** — probe `Encoding.find("locale")`, which still reports the real locale, not `default_external`, which reports UTF-8 either way |
-| `MALLOC_ARENA_MAX` | drop, unless the user removes `LD_PRELOAD` | It tunes glibc's malloc, and a new Hatchbox app runs jemalloc instead (`LD_PRELOAD=libjemalloc.so.2`), which ignores it. Keep it only if they deliberately turn jemalloc off by deleting `LD_PRELOAD` — and then re-check the value against the server's core count, since `2` was picked to cap RSS on a small dyno |
+| `MALLOC_ARENA_MAX` | drop, unless the user removes `LD_PRELOAD` | It tunes glibc's malloc, which a Hatchbox app replaces with jemalloc through `LD_PRELOAD`. Keep it only if they turn jemalloc off by deleting `LD_PRELOAD` — and then re-check the value against the server's core count, since `2` was picked to cap RSS on a small dyno |
 
 If a config var looks like platform tuning but is not in this table, treat it as a judgment call
 too: label it, and write the Note.
@@ -115,8 +112,7 @@ migration, and is stored wherever that transcript is stored.
 
 Say so before doing it, and let the user choose. For a throwaway or staging app it is usually
 fine. For production credentials, offer the alternative: **set the sensitive values by hand in the
-Hatchbox dashboard**, and use the API only for the non-secret ones. Either way the ledger of
-*names* is unaffected, so the Phase 6 verification still works.
+Hatchbox dashboard**, and use the API only for the non-secret ones.
 
 ## Collisions and readback
 

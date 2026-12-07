@@ -36,9 +36,8 @@ frequency, and dyno size for each — and record it. Producing an empty "Schedul
 MIGRATION.md because nothing was collected is a silent data loss; a migration that drops a nightly
 billing job looks completely successful until the end of the month.
 
-**Scheduler commands are arbitrary shell, not necessarily rake tasks.** `rails db:sweep`,
-`ruby bin/prune-exports` and `bin/do-thing --flag` are all valid entries. Carry the command
-verbatim into `.hatchbox/cron.yml` rather than assuming a `rails <task>` shape and rewriting it.
+**Scheduler commands are arbitrary shell, not necessarily rake tasks** — `rails db:sweep`,
+`ruby bin/prune-exports` and `bin/do-thing --flag` are all valid. Record each one verbatim.
 
 **Runtime-only env vars.** `heroku config -j` reports vars that were *set* on the app. It does not
 report anything exported at dyno boot, and there are two such mechanisms:
@@ -105,7 +104,6 @@ can overrule it.
 
 ## Secrets
 
-`.hatchbox/inventory.json` holds every config var in plaintext. The skill appends
-`.hatchbox/inventory.json` to `.gitignore` **before** the first run — that file, not the whole
-directory, because `.hatchbox/cron.yml` lives next to it and must be committed. Never paste
-config values into MIGRATION.md, a commit message, or a chat summary — names only.
+`.hatchbox/inventory.json` holds every config var in plaintext and is gitignored **before** the
+first run. Never paste config values into MIGRATION.md, a commit message, or a chat summary —
+names only.
