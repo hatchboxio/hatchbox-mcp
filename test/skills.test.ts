@@ -14,11 +14,10 @@ function markdownFiles(dir: string): string[] {
 }
 
 describe("skill tool references", () => {
-  // hatchbox_domain is a field on hatchbox_get_app, which the tool-name pattern below also matches
+  // The README's Tools table lists every tool the hosted server offers. hatchbox_domain is a field
+  // on hatchbox_get_app, which the tool-name pattern below also matches
   const registered = new Set([
-    ...readFileSync(new URL("./hosted-tools.txt", import.meta.url), "utf8")
-      .split("\n")
-      .filter((line) => line.startsWith("hatchbox_")),
+    ...(readFileSync(new URL("../README.md", import.meta.url), "utf8").match(/hatchbox_[a-z_]+/g) ?? []),
     "hatchbox_domain",
   ]);
 
@@ -57,7 +56,7 @@ describe("skill tool references", () => {
     expect(gate, "rollback depends on Heroku still holding its data").toMatch(/rollback/i);
   });
 
-  it("names only tools the hosted server lists", () => {
+  it("names only tools the README lists", () => {
     for (const file of markdownFiles(SKILLS_DIR)) {
       const referenced = new Set(readFileSync(file, "utf8").match(/hatchbox_[a-z_]+/g) ?? []);
       for (const name of referenced) {

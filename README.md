@@ -189,7 +189,7 @@ npm install
 npm test   # plugin manifest, skill checks, and the skill's shell scripts
 ```
 
-`test/hosted-tools.txt` lists the hosted server's tool names, which the skill tests check against. Regenerate it when tools are added or renamed; the command is at the top of the file.
+The skill tests check every tool the skill names against the Tools table above, so add new or renamed tools there.
 
 ## Notes
 
