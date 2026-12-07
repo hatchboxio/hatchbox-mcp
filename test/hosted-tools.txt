@@ -1,6 +1,6 @@
 # Tool names the hosted server at https://hatchbox.io/api/mcp lists for customers (staff tools left out).
-# Regenerate from the hatchbox.io repo:
-#   grep -rhoE 'name: "hatchbox_[a-z_]+"' app/models/mcp/tools --exclude=newsletters.rb --exclude=support_conversations.rb | cut -d'"' -f2 | sort -u
+# Regenerate from an up-to-date hatchbox.io checkout:
+#   bin/rails runner 'puts Mcp::Server.tools.map(&:name).sort'
 hatchbox_attach_accessory
 hatchbox_attach_database
 hatchbox_create_accessory

@@ -182,7 +182,7 @@ On a Dockerfile cluster (the cluster's `deploy_strategy` is `docker`), each proc
 
 ## Development
 
-This repository holds the Claude Code plugin manifest and the `migrate-from-heroku` skill. The MCP server itself runs inside Hatchbox. The old npm stdio package, `@hatchbox/hatchbox-mcp`, is deprecated.
+This repository holds the Claude Code plugin manifest and the `migrate-from-heroku` skill. The MCP server itself runs inside Hatchbox.
 
 ```bash
 npm install
