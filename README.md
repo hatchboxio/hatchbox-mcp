@@ -58,7 +58,7 @@ Once connected, Claude can read and change your Hatchbox apps, deploys, database
 - "Back up the production database and tell me when it's finished."
 - "Add BUGSNAG_API_KEY to all three of my apps."
 
-Each tool is marked read-only or write, so your client can ask before anything changes. The server's `tools/list` is the current set; https://hatchbox.io/mcp has an overview.
+Each tool is marked read-only or write, so your client can ask before anything changes. https://hatchbox.io/mcp has an overview.
 
 ## Development
 
