@@ -16,8 +16,8 @@ Never print a generic list. Every field comes from Phase 2's `MIGRATION.md`:
   entry; add `cron` when there are scheduled jobs.
 
 State the roles as a single list the user can check off against the dashboard, and say plainly
-that a missing `redis` role means Sidekiq will not boot and a missing `cron` role makes
-`hatchbox_create_cron_job` fail with a 422.
+that a missing `redis` role means Sidekiq will not boot and a missing `cron` role means the
+`.hatchbox/cron.yml` jobs sync but never run.
 
 ## Then poll — do not ask
 
@@ -45,6 +45,5 @@ load.
 ## Verify before leaving the phase
 
 Confirm the roles actually present against the roles required, and **stop here on a mismatch**
-rather than discovering it as a 422 three phases later. A cluster whose only server lacks `cron`
-can still create an app, an env var and a database — it just cannot create a cron job, and that
-failure arrives long after the cause.
+rather than discovering it after cutover — a missing `cron` role is never reported anywhere
+else.

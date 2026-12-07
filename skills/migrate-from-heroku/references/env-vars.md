@@ -6,11 +6,12 @@ only — never values**.
 
 ## drop — Heroku injects these; Hatchbox does not need them
 
-- `PORT` — Hatchbox sets it per process via socket activation. Because the platform supplies it
-  on **both** sides, a post-migration check that treats a still-present `PORT` as a leftover you
-  wrongly recreated will report a false failure. Confirm against your own ledger instead: if you
-  never created it, it is the platform's.
+- `PORT`, `LD_PRELOAD` — Hatchbox sets both on every new native (non-Docker) app (`PORT` for
+  socket activation, `LD_PRELOAD=libjemalloc.so.2` for jemalloc), so they are still listed after
+  the migration. Creating either 422s.
 - `DYNO`, `DYNO_RAM` (`WEB_CONCURRENCY` is a judgment call — see below, do not blanket-drop it)
+- `JEMALLOC_ENABLED`, `JEMALLOC_VERSION` — the jemalloc buildpack's switches; `LD_PRELOAD`
+  replaces them.
 - `HEROKU_*` — all of them, including the dyno-metadata labs vars. **Grep the source before you
   drop them**, see below.
 - Any add-on var whose add-on is bucketed **drop** in `references/addons.md`.
@@ -29,9 +30,10 @@ grep -rn 'ENV\["HEROKU_' app lib bin config
 ```
 
 For each hit, decide what supplies the value now. The common one is `HEROKU_SLUG_COMMIT` for a
-deploy/revision marker: Hatchbox writes a **`REVISION`** file into the release root, so read that
-instead. A blank revision breaks nothing at deploy time and is invisible until someone needs to
-know what is running.
+deploy/revision marker. Hatchbox exposes the deployed commit as `$REVISION` only inside deploy
+scripts, and writes no `REVISION` file. If the app needs it at runtime, have `build_script` run
+`echo "$REVISION" > REVISION` and read that file. A blank revision breaks nothing at deploy time
+and is invisible until someone needs to know what is running.
 
 Check the Heroku side too before calling it a regression — `HEROKU_SLUG_COMMIT` only exists when
 the dyno-metadata labs feature is enabled, so on many apps the value was already blank and the
@@ -60,13 +62,13 @@ MIGRATION.md** saying what happened to it and why.
 
 | Var | Label | Reason to state |
 |---|---|---|
-| `RAILS_LOG_TO_STDOUT` | keep | Hatchbox runs app processes under systemd and collects stdout. Dropping it sends logs to `log/production.log`, where nothing reads them |
-| `RAILS_SERVE_STATIC_FILES` | keep | Caddy reverse-proxies to the app rather than serving `public/` itself, so Rails must keep serving assets. Drop it only if you have configured Caddy to serve `public/` directly |
+| `RAILS_LOG_TO_STDOUT` | keep **if** `config/environments/production.rb` reads it, else drop | Hatchbox collects stdout; where production.rb switches logging on this var, dropping it sends logs to `log/production.log`, where nothing reads them |
+| `RAILS_SERVE_STATIC_FILES` | keep **if** `config/environments/production.rb` reads it, else drop | Caddy proxies to the app rather than serving `public/`; where production.rb gates asset serving on this var, dropping it breaks assets |
 | `WEB_CONCURRENCY` | re-point | Do not copy the value. It was sized for a dyno's memory; re-derive it from the Hatchbox server's RAM and say what you set and why |
 | `RAILS_MAX_THREADS` | keep | Carry the value, but check it against the database pool size — this is the input to pool sizing, and a mismatch shows up as connection timeouts under load, not at boot |
 | `RACK_TIMEOUT_SERVICE_TIMEOUT` | keep **if** `rack-timeout` is in `Gemfile.lock`, else drop | The variable is inert without the gem. Check `local.gems` rather than assuming |
 | `LANG` | drop **if** the server's locale is UTF-8, else keep | Run `locale` on the server before dropping it. The risk is **not** the Rails app: requiring `rails` forces `Encoding.default_external`/`default_internal` to UTF-8 (`railties/lib/rails.rb`), so anything loading Rails — `bin/rails runner`, rake tasks, the console — is immune. Exposed instead is any process that runs Ruby *without* loading Rails: a release step or cron entry shelling to plain `ruby`, admin scripts. Those get US-ASCII and raise on the first non-ASCII byte. Because Rails masks it, **you cannot detect this by exercising the app** — probe `Encoding.find("locale")`, which still reports the real locale, not `default_external`, which reports UTF-8 either way |
-| `MALLOC_ARENA_MAX` | keep | A glibc knob rather than a Heroku one, so it still applies — but the usual value of `2` was picked to cap RSS on a small dyno. Re-check it against the new server's core count instead of copying it blindly |
+| `MALLOC_ARENA_MAX` | drop, unless the user removes `LD_PRELOAD` | It tunes glibc's malloc, which a Hatchbox app replaces with jemalloc through `LD_PRELOAD`. Keep it only if they turn jemalloc off by deleting `LD_PRELOAD` — and then re-check the value against the server's core count, since `2` was picked to cap RSS on a small dyno |
 
 If a config var looks like platform tuning but is not in this table, treat it as a judgment call
 too: label it, and write the Note.
@@ -91,7 +93,7 @@ string still parses:
 |---|---|---|
 | `/app/...` | `/home/deploy/<app>/current/...` | Wiped and recreated on every deploy |
 | anything that must survive a deploy | `/home/deploy/<app>/shared/...` | Symlinked into each release |
-| `/tmp/...` | `/tmp/...` | Same, but now persists across restarts — Heroku's was ephemeral |
+| `/tmp/...` | `/tmp/...` | Survives app restarts, unlike Heroku's. On Ubuntu 26.04 servers with more RAM it is a RAM-backed tmpfs capped at half the memory, so anything large belongs under `shared/` |
 
 The last row is its own trap in reverse. On Heroku a dyno restart emptied the disk, so code that
 leaked files was self-cleaning. On a persistent server the same code fills the disk instead.
@@ -110,15 +112,17 @@ migration, and is stored wherever that transcript is stored.
 
 Say so before doing it, and let the user choose. For a throwaway or staging app it is usually
 fine. For production credentials, offer the alternative: **set the sensitive values by hand in the
-Hatchbox dashboard**, and use the API only for the non-secret ones. Either way the ledger of
-*names* is unaffected, so the Phase 6 verification still works.
+Hatchbox dashboard**, and use the API only for the non-secret ones.
 
 ## Collisions and readback
 
-`hatchbox_create_env_vars` returns the created records' `id` and `name`. There is **no read
-endpoint for env vars** — values can never be read back over the API. Hatchbox's
-`create_with_prefix` renames a colliding name (e.g. `FOO` → `RED_FOO`), so always record the
-names the create response echoes back rather than the names you sent.
+`hatchbox_create_env_vars` returns the created records' `id` and `name`, and rejects a name that
+already exists with a 422 — it never renames. Only a database attachment renames on collision
+(`DATABASE_URL` → `RED_DATABASE_URL`), so record the name the attach response echoes back rather
+than the one you asked for.
+
+`hatchbox_list_env_vars` lists the app's env var **names**. Values can never be read back over the
+API.
 
 Because values are unverifiable, a stale or truncated secret stays invisible until runtime. The
 Phase 6 smoke test must exercise credential-touching paths — send a real email, write to the

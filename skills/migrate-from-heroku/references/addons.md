@@ -18,7 +18,7 @@ vendor's current docs before relying on it — add-ons do rename their variables
 |---|---|---|---|
 | `heroku-postgresql` | replaced | Hatchbox `postgresql` role + `hatchbox_create_database` | `DATABASE_URL` |
 | `heroku-redis` | replaced | Hatchbox `redis` role | `REDIS_URL`, `REDIS_TLS_URL` |
-| `scheduler` | replaced | Hatchbox cron jobs (`hatchbox_create_cron_job`) | none |
+| `scheduler` | replaced | Hatchbox cron jobs, declared in `.hatchbox/cron.yml` | none |
 | `pgbackups` | replaced | Hatchbox database backups | none |
 | `heroku-kafka` | blocker | no Hatchbox equivalent; user must run or buy Kafka | `KAFKA_URL`, `KAFKA_CLIENT_CERT*` |
 | `heroku-connect` | blocker | Salesforce sync is Heroku-platform-only | `HEROKU_CONNECT_*` |

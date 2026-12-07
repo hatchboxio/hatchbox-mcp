@@ -29,7 +29,7 @@ in the order they actually occur:
 | `PG::ConnectionBad` during `post_deploy_script` | The attachment's env var name is not what `database.yml` reads |
 | `Redis::CannotConnectError` | No `redis` role on any server in the cluster |
 | Asset build failures | Node buildpack did work Hatchbox's build script does not — set `build_script` |
-| Deploy reports success, app 502s | No `health_check_uri`, so a booting-but-broken app passed |
+| Deploy reports success, app 502s | No health check: the app has no `/up` for Hatchbox to find and `health_check_uri` is blank, so a booting-but-broken app passed |
 
 ## The two 402s
 
@@ -65,12 +65,16 @@ switch it to all repositories). No Hatchbox-side change is needed and nothing mu
 Confirm the repo really exists and is spelled as Hatchbox expects before sending the user to
 GitHub: `gh repo view <path> --json nameWithOwner,isPrivate`.
 
-## A 422 on cron job creation
+## Cron jobs that never run
 
-No server in the cluster carries the `cron` role. Phase 3 was supposed to catch this.
+No server in the cluster carries the `cron` role. `.hatchbox/cron.yml` still syncs, so the jobs
+appear in Hatchbox and simply never fire. Phase 3 was supposed to catch this. If a deploy log
+says it couldn't sync `.hatchbox/cron.yml`, the file is invalid — the message names the problem,
+and the previous jobs stay as they were.
 
 ## A 422 on env var creation
 
-The name already exists — almost always because a database attachment created it. Do not retry
-with `update`; work out which attachment owns it first, because overwriting a live connection
-string points the app at nothing.
+The name already exists — almost always because a database attachment created it, or it is one
+Hatchbox sets on every new native app (`PORT`, `LD_PRELOAD`). `hatchbox_list_env_vars` shows
+what is there. Do not retry with `update` — overwriting an attachment's connection string points
+the app at nothing.
