@@ -19,8 +19,5 @@ jobs:
 
       - run: npm ci
 
-      - name: Typecheck & build
-        run: npm run build
-
       - name: Test
         run: npm test

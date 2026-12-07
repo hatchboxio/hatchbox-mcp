@@ -1,52 +1,14 @@
 {
-  "name": "@hatchbox/hatchbox-mcp",
-  "version": "0.10.0",
-  "description": "MCP server that wraps the Hatchbox /api/v1 API",
+  "name": "hatchbox-skills",
+  "private": true,
+  "description": "Hatchbox's Claude Code plugin and migrate-from-heroku skill",
   "type": "module",
-  "main": "build/index.js",
-  "bin": {
-    "hatchbox-mcp": "build/index.js"
-  },
-  "files": [
-    "build"
-  ],
+  "license": "MIT",
   "scripts": {
-    "build": "tsc && chmod +x build/index.js",
-    "dev": "tsx src/index.ts",
-    "start": "node build/index.js",
     "test": "vitest run",
     "test:watch": "vitest"
   },
-  "keywords": [
-    "mcp",
-    "model-context-protocol",
-    "hatchbox",
-    "claude",
-    "hosting",
-    "deployment",
-    "devops"
-  ],
-  "author": "Hatchbox",
-  "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/hatchboxio/hatchbox-mcp.git"
-  },
-  "homepage": "https://github.com/hatchboxio/hatchbox-mcp#readme",
-  "bugs": {
-    "url": "https://github.com/hatchboxio/hatchbox-mcp/issues"
-  },
-  "engines": {
-    "node": ">=18"
-  },
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.30.0",
-    "zod": "^4.4.3"
-  },
   "devDependencies": {
-    "@types/node": "^26.1.2",
-    "tsx": "^4.23.10",
-    "typescript": "^7.0.2",
     "vitest": "^4.1.10"
   }
 }

@@ -7,7 +7,7 @@
     "url": "https://hatchbox.io"
   },
   "homepage": "https://hatchbox.io/mcp",
-  "repository": "https://github.com/hatchboxio/hatchbox-mcp",
+  "repository": "https://github.com/hatchboxio/skills",
   "license": "MIT",
   "keywords": ["hatchbox", "deployment", "rails", "heroku", "devops"],
   "mcpServers": {
