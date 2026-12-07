@@ -13,13 +13,13 @@ function markdownFiles(dir: string): string[] {
   });
 }
 
+function toolNames(path: string | URL): Set<string> {
+  return new Set(readFileSync(path, "utf8").match(/hatchbox_[a-z_]+/g) ?? []);
+}
+
 describe("skill tool references", () => {
-  // The README's Tools table lists every tool the hosted server offers. hatchbox_domain is a field
-  // on hatchbox_get_app, which the tool-name pattern below also matches
-  const registered = new Set([
-    ...(readFileSync(new URL("../README.md", import.meta.url), "utf8").match(/hatchbox_[a-z_]+/g) ?? []),
-    "hatchbox_domain",
-  ]);
+  // hatchbox_domain is a response field of hatchbox_get_app, not a tool
+  const readmeTools = new Set([...toolNames(new URL("../README.md", import.meta.url)), "hatchbox_domain"]);
 
   it("finds skill markdown to check", () => {
     expect(markdownFiles(SKILLS_DIR).length).toBeGreaterThan(0);
@@ -58,9 +58,8 @@ describe("skill tool references", () => {
 
   it("names only tools the README lists", () => {
     for (const file of markdownFiles(SKILLS_DIR)) {
-      const referenced = new Set(readFileSync(file, "utf8").match(/hatchbox_[a-z_]+/g) ?? []);
-      for (const name of referenced) {
-        expect(registered.has(name), `${file} references unknown tool ${name}`).toBe(true);
+      for (const name of toolNames(file)) {
+        expect(readmeTools.has(name), `${file} references unknown tool ${name}`).toBe(true);
       }
     }
   });
