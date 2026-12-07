@@ -1,5 +1,5 @@
 {
-  "name": "hatchbox-mcp",
+  "name": "hatchbox-skills",
   "private": true,
   "description": "Hatchbox's Claude Code plugin and migrate-from-heroku skill",
   "type": "module",

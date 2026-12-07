@@ -1,30 +1,11 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const SKILLS_DIR = fileURLToPath(new URL("../skills/", import.meta.url));
 
-function markdownFiles(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) return markdownFiles(path);
-    return entry.name.endsWith(".md") ? [path] : [];
-  });
-}
-
-function toolNames(path: string | URL): Set<string> {
-  return new Set(readFileSync(path, "utf8").match(/hatchbox_[a-z_]+/g) ?? []);
-}
-
-describe("skill tool references", () => {
-  // hatchbox_domain is a response field of hatchbox_get_app, not a tool
-  const readmeTools = new Set([...toolNames(new URL("../README.md", import.meta.url)), "hatchbox_domain"]);
-
-  it("finds skill markdown to check", () => {
-    expect(markdownFiles(SKILLS_DIR).length).toBeGreaterThan(0);
-  });
-
+describe("migrate-from-heroku gates", () => {
   it("keeps a Phase 2 completeness gate with its invariants intact", () => {
     const skill = readFileSync(join(SKILLS_DIR, "migrate-from-heroku/SKILL.md"), "utf8");
     const gate = skill.split("### Completeness gate")[1];
@@ -54,13 +35,5 @@ describe("skill tool references", () => {
     expect(invariants, "the cutover gate should list every precondition").toBeGreaterThanOrEqual(6);
 
     expect(gate, "rollback depends on Heroku still holding its data").toMatch(/rollback/i);
-  });
-
-  it("names only tools the README lists", () => {
-    for (const file of markdownFiles(SKILLS_DIR)) {
-      for (const name of toolNames(file)) {
-        expect(readmeTools.has(name), `${file} references unknown tool ${name}`).toBe(true);
-      }
-    }
   });
 });
