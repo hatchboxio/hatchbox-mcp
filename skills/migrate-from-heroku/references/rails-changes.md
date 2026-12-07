@@ -12,7 +12,8 @@ Most Rails 8 apps need very little here. Resist inventing work.
 | Remove `rails_12factor` | Only if present in `Gemfile.lock` | Abandoned since Rails 4 |
 | Confirm `config/puma.rb` binds `$PORT` | Always check, rarely change | Hatchbox uses socket activation against the standard binding |
 | Confirm `config/database.yml` reads the attachment's env var | Always | If it hardcodes `DATABASE_URL` and the attachment landed as `RED_DATABASE_URL`, it connects to nothing |
-| Add a health endpoint | If `health_check_uri` was set and none exists | Rails 8 ships `/up` by default |
+| Add a health endpoint | Only if the app has none | Hatchbox finds `/up` by itself after a deploy, and recent Rails apps already serve it |
+| Add `.hatchbox/cron.yml` | When there are Scheduler jobs | See `references/configure.md` §5 — commands verbatim, schedules translated |
 
 **Do not lead with `rails_12factor`.** It cannot be installed on a modern Rails app, so on
 anything recent the advice is unreachable. The modern equivalents are `RAILS_LOG_TO_STDOUT` and
