@@ -3,6 +3,14 @@
 Every step here was rehearsed in Phase 6. If any of it is happening for the first time now, stop
 and go back.
 
+## Before picking the date
+
+New clusters reboot their servers in a weekly three-hour maintenance window, early Sunday morning
+in the user's time zone by default. A reboot mid-restore or mid-deploy is the worst-timed failure
+this migration can have. `hatchbox_get_cluster` returns `next_maintenance_window_at` (UTC).
+Schedule both the Phase 6 rehearsal and the cutover clear of it; if they cannot be, ask the user
+before moving the window with `hatchbox_update_cluster`.
+
 ## 24 hours ahead
 
 Lower the DNS TTL on the hostname to 60 seconds. This has to happen a full TTL in advance or the
@@ -18,17 +26,17 @@ old value is still cached when you flip.
    maintenance mode: `ps:scale` sets quantities for Procfile process types, while Scheduler runs
    each job on its own **one-off dyno**, which is a separate mechanism. A nightly job left in
    place keeps running against the old database after you have cut over — sending mail, charging
-   cards, writing rows nobody will ever migrate. The Hatchbox cron jobs created in Phase 4 are
-   already covering that work, so this is the moment the Heroku copies must go. Remove them in the
-   Scheduler dashboard, or detach the add-on.
+   cards, writing rows nobody will ever migrate. The Hatchbox cron jobs from `.hatchbox/cron.yml`
+   take over that work at step 8, so this is the moment the Heroku copies must go. Remove them in
+   the Scheduler dashboard, or detach the add-on.
 4. `heroku pg:backups:capture --app <app>` — the final capture, after writes have stopped.
 5. `hatchbox_enable_app_maintenance` with `app_id`, so the Hatchbox side does not serve
    half-restored data.
 6. Restore per `references/database-transfer.md`.
 7. `hatchbox_deploy_app`, poll `hatchbox_get_log` to terminal.
-8. `hatchbox_disable_app_maintenance`.
-9. Smoke test against the **Hatchbox hostname** recorded in Phase 4 (`<hashid>.hatchboxapp.com`
-   — the API does not return it), before any DNS change.
+8. `hatchbox_disable_app_maintenance`, and have the user switch "Run cron jobs on this app" back
+   on if it was turned off for the rehearsal.
+9. Smoke test against the app's **Hatchbox hostname** (`hatchbox_domain`), before any DNS change.
 10. `hatchbox_create_domain` with `app_id` and `name`, then point DNS at the server and verify —
     read the SSL section below first, because the order here decides how long TLS is broken.
 
@@ -64,7 +72,7 @@ wildcard needs DNS-01: set `dns_provider` and `dns_access_token` on the app
 
 ## Smoke testing means credential paths
 
-There is no env var read endpoint: values are unverifiable by inspection, and a stale or
+`hatchbox_list_env_vars` shows names only: values are unverifiable by inspection, and a stale or
 truncated secret is invisible until something uses it. A homepage returning 200 proves almost
 nothing.
 

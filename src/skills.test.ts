@@ -27,7 +27,9 @@ describe("skill tool references", () => {
     const mcpClient = new Client({ name: "test-client", version: "0.0.1" });
     await Promise.all([server.connect(serverTransport), mcpClient.connect(clientTransport)]);
     const { tools } = await mcpClient.listTools();
-    registered = new Set(tools.map((t) => t.name));
+    // The skill runs against the hosted server (PR #6), which has tools this package lacks, and it names
+    // hatchbox_get_app's hatchbox_domain field, which the tool-name pattern below also matches
+    registered = new Set([...tools.map((t) => t.name), "hatchbox_list_env_vars", "hatchbox_domain"]);
   });
 
   it("finds skill markdown to check", () => {

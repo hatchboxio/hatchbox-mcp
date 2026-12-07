@@ -50,7 +50,7 @@ what you decided and why. A judgment var with a blank Note means the decision wa
 
 ## Scheduled jobs
 
-| Command | Frequency | Hatchbox cron job |
+| Command | Frequency | `.hatchbox/cron.yml` entry (name, schedule) |
 |---|---|---|
 
 <Collected from the Scheduler dashboard, not from the CLI — see `references/heroku-inventory.md`.

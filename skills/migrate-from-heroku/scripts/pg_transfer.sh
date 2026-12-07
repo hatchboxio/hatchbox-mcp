@@ -29,7 +29,9 @@ for pair in "heroku-app:$heroku_app" "ssh-host:$ssh_host" "ssh-user:$ssh_user" \
 done
 
 ssh_target="${ssh_user}@${ssh_host}"
-remote_dump="/tmp/${heroku_app}.pgsql"
+# Not /tmp: on Ubuntu 26.04 servers with more RAM, /tmp is a tmpfs capped at half the memory,
+# and a production dump fills it (and the app's memory with it).
+remote_dump="~/${heroku_app}.pgsql"
 [ -n "$dump_url" ] || dump_url='<paste the URL printed by step 1>'
 
 cat <<STEPS
