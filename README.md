@@ -1,8 +1,146 @@
 # hatchbox-mcp
 
-An MCP server that wraps Hatchbox's `/api/v1` API, so an LLM agent can inspect and operate your Hatchbox apps, domains, databases, and servers.
+Connect AI assistants to Hatchbox via the hosted Streamable HTTP MCP server at **`https://hatchbox.io/api/mcp`** to inspect and operate your apps, domains, databases, containers, accessories, and servers.
 
-It also ships a Claude Code skill, **`migrate-from-heroku`**, which uses those tools to take a Rails app from Heroku to Hatchbox. See [Migrating from Heroku](#migrating-from-heroku).
+Authenticate in your browser with OAuth 2.1 — no Node.js, no `npx`, and no API token copy-paste. Works with Claude Code, Claude Desktop, Claude.ai, Cursor, Codex, VS Code, Antigravity, and any MCP client that supports Streamable HTTP.
+
+This repository also ships the official Claude Code plugin, which registers `https://hatchbox.io/api/mcp` and bundles the **`migrate-from-heroku`** skill to take a Rails app from Heroku to Hatchbox. See [Migrating from Heroku](#migrating-from-heroku).
+
+## Setup
+
+### Claude Code (recommended — includes the `migrate-from-heroku` skill)
+
+```
+/plugin marketplace add hatchboxio/hatchbox-mcp
+/plugin install hatchbox@hatchbox
+```
+
+Restart Claude Code, run `/mcp`, select `hatchbox`, and sign in to Hatchbox in your browser.
+
+### Claude Code (MCP server only)
+
+```bash
+claude mcp add --transport http hatchbox https://hatchbox.io/api/mcp
+```
+
+Then run `/mcp` in Claude Code to complete OAuth sign-in.
+
+### Claude.ai and Claude Desktop
+
+Go to **Settings → Connectors → Add custom connector**, enter `https://hatchbox.io/api/mcp`, and complete the OAuth browser sign-in.
+
+### Cursor
+
+Add to `.cursor/mcp.json` or `~/.cursor/mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "hatchbox": {
+      "url": "https://hatchbox.io/api/mcp"
+    }
+  }
+}
+```
+
+### Codex
+
+```bash
+codex mcp add hatchbox --url https://hatchbox.io/api/mcp
+```
+
+### VS Code
+
+Add to `.vscode/mcp.json`:
+
+```json
+{
+  "servers": {
+    "hatchbox": {
+      "type": "http",
+      "url": "https://hatchbox.io/api/mcp"
+    }
+  }
+}
+```
+
+### Antigravity and other MCP clients
+
+Add a remote Streamable HTTP MCP server pointing to `https://hatchbox.io/api/mcp` and complete the OAuth 2.1 sign-in prompt in your browser.
+
+### Headless, CI, or non-OAuth clients (Bearer token)
+
+For headless/CI environments or clients that don't support OAuth 2.1 yet, you can authenticate against `https://hatchbox.io/api/mcp` with a Hatchbox API token in the `Authorization` header:
+
+1. Log into Hatchbox, go to https://hatchbox.io/api_tokens → **New API Token**, name it, and copy the revealed token.
+2. Pass `Authorization: Bearer <token>` in your client configuration:
+
+   **Claude Code:**
+   ```bash
+   claude mcp add --transport http hatchbox https://hatchbox.io/api/mcp \
+     --header "Authorization: Bearer $HATCHBOX_API_TOKEN"
+   ```
+
+   **JSON MCP config:**
+   ```json
+   {
+     "mcpServers": {
+       "hatchbox": {
+         "type": "http",
+         "url": "https://hatchbox.io/api/mcp",
+         "headers": {
+           "Authorization": "Bearer your-token-here"
+         }
+       }
+     }
+   }
+   ```
+
+### Migrating from the legacy `npx` package or an older plugin
+
+The `@hatchbox/hatchbox-mcp` npm package is legacy and superseded by the hosted server at `https://hatchbox.io/api/mcp`.
+
+- **Existing Claude Code plugin users:** update to plugin `1.0.0` or newer as described in [Updating](#updating), then run `/mcp` and sign in to Hatchbox in your browser.
+- **Existing `npx @hatchbox/hatchbox-mcp` users:** remove your old stdio server entry (for example `claude mcp remove hatchbox` in Claude Code, or delete the `command: "npx"` block from your client's MCP config) and configure `https://hatchbox.io/api/mcp` using the client instructions above.
+
+Once connected, you can remove `HATCHBOX_API_TOKEN` from your config or shell profile and revoke the old token at https://hatchbox.io/api_tokens if nothing else uses it.
+
+## Migrating from Heroku
+
+The `migrate-from-heroku` skill moves one Rails app from Heroku to Hatchbox in Claude Code. It
+plans before it changes anything and waits for your approval, then creates your app, databases,
+env vars and cron jobs on Hatchbox, rehearses the deploy and data transfer, and finally cuts over.
+Your Heroku app is left intact throughout, so you can always roll back.
+
+### Install and run
+
+1. Install or update Claude Code to the latest version
+2. Make sure your Hatchbox account has an active subscription
+3. Install the Heroku CLI, run `heroku login`, and confirm with `heroku auth:whoami`
+4. Install `jq` (`brew install jq`)
+5. In the Hatchbox dashboard, connect GitHub and grant it access to the repo of the Rails app you're migrating
+6. In the Hatchbox dashboard, add your SSH public key so you can `ssh deploy@<server-ip>` — the database restore runs from a shell on the server
+7. In the Hatchbox dashboard, create a cluster in the region closest to your Heroku app's region
+8. In that cluster, create a server with the `web` and `postgresql` roles, plus `redis` if you use Sidekiq or Redis, `worker` for any non-web Procfile entries, and `cron` if you use Heroku Scheduler — wait until it shows active
+9. Start Claude Code and run `/plugin marketplace add hatchboxio/hatchbox-mcp`
+10. Run `/plugin install hatchbox@hatchbox`
+11. Quit and restart Claude Code
+12. Run `/mcp`, select `hatchbox`, and complete the browser sign-in to Hatchbox until it shows as connected
+13. Ask Claude to call `hatchbox_get_me` and confirm it returns your user
+14. `cd` into the Rails app's repo and make sure `git status` is clean
+15. Ask Claude to run the `migrate-from-heroku` skill on your Heroku app, giving it the Heroku app name
+16. Answer what it stops to ask for: your Heroku Scheduler jobs, approval of the generated `MIGRATION.md`, fresh credentials for any add-ons you're re-signing up for, and the output of the database restore commands you run on the server
+17. Stop after Phase 6 unless you have a custom domain you control and are prepared for a real cutover — Phase 7 has not been tested yet
+18. Report anything that was wrong, confusing, or needed a workaround at https://github.com/hatchboxio/hatchbox-mcp/issues, noting which phase it happened in
+
+### Updating
+
+1. Run `/plugin marketplace update hatchbox`
+2. Run `/plugin update hatchbox@hatchbox`
+3. Restart Claude Code
+
+Using a different MCP client? Configure the hosted server directly as described in [Setup](#setup) — the
+skill itself is Claude Code only.
 
 ## Tools
 
@@ -14,7 +152,7 @@ One tool per operation, each with a `readOnlyHint` or `destructiveHint` annotati
 | User | `hatchbox_get_me` | — |
 | Apps | `hatchbox_get_app` | `hatchbox_create_app`, `hatchbox_update_app`, `hatchbox_rename_app`, `hatchbox_enable_app_maintenance`, `hatchbox_disable_app_maintenance`, `hatchbox_restart_app`, `hatchbox_deploy_app`, `hatchbox_enable_app_auto_deploy`, `hatchbox_disable_app_auto_deploy` |
 | Domains | `hatchbox_list_domains`, `hatchbox_get_domain` | `hatchbox_create_domain`, `hatchbox_update_domain`, `hatchbox_delete_domain` |
-| Env vars | — | `hatchbox_create_env_vars`, `hatchbox_update_env_vars`, `hatchbox_delete_env_vars` |
+| Env vars | `hatchbox_list_env_vars` (names only) | `hatchbox_create_env_vars`, `hatchbox_update_env_vars`, `hatchbox_delete_env_vars` |
 | Processes | `hatchbox_list_processes`, `hatchbox_get_process` | `hatchbox_create_process`, `hatchbox_update_process`, `hatchbox_delete_process`, `hatchbox_enable_process`, `hatchbox_disable_process`, `hatchbox_restart_process` |
 | Cron jobs | `hatchbox_list_cron_jobs`, `hatchbox_get_cron_job` | `hatchbox_create_cron_job`, `hatchbox_update_cron_job`, `hatchbox_delete_cron_job` |
 | Databases | `hatchbox_list_app_databases`, `hatchbox_get_app_database`, `hatchbox_list_cluster_databases`, `hatchbox_get_cluster_database` | `hatchbox_create_database`, `hatchbox_update_database`, `hatchbox_attach_database`, `hatchbox_detach_database` |
@@ -42,98 +180,25 @@ On a Dockerfile cluster (the cluster's `deploy_strategy` is `docker`), each proc
 
 `hatchbox_update_cluster` changes only the cluster's weekly maintenance window: `maintenance_wday` (0 = Sunday), `maintenance_hour` (0-23) and `maintenance_time_zone` (an IANA name such as `America/Chicago` or `Etc/UTC`). A window needs all three, and passing `null` for all three removes it. The cluster's `next_maintenance_window_at` is in UTC; each server's `nightly_upgrade_time` is in the window's zone.
 
-## Setup
+## Legacy npm package & development
 
-1. **Get an API token.** Log into your Hatchbox web app, go to `/api_tokens` → New API Token, name it, and copy the revealed token value.
-2. **Add it to your MCP client config.** No install step needed — `npx` fetches and runs the package on demand.
+The Node.js stdio server in `src/` (`@hatchbox/hatchbox-mcp` on npm) is legacy and superseded by the hosted Streamable HTTP server at `https://hatchbox.io/api/mcp`. It stays in this repository for now, and the skill tests check tool names against it.
 
-   **Claude Code:**
-   ```
-   claude mcp add hatchbox -- npx -y @hatchbox/hatchbox-mcp
-   ```
-   Then set `HATCHBOX_API_TOKEN` for that server (see `claude mcp add --help` for passing env vars, or edit `.mcp.json` directly).
+To run tests or work on this repository locally:
 
-   **Claude Desktop** (`claude_desktop_config.json`):
-   ```json
-   {
-     "mcpServers": {
-       "hatchbox": {
-         "command": "npx",
-         "args": ["-y", "@hatchbox/hatchbox-mcp"],
-         "env": {
-           "HATCHBOX_API_TOKEN": "your-token-here"
-         }
-       }
-     }
-   }
-   ```
-
-## Migrating from Heroku
-
-The `migrate-from-heroku` skill moves one Rails app from Heroku to Hatchbox in Claude Code. It
-plans before it changes anything and waits for your approval, then creates your app, databases,
-env vars and cron jobs on Hatchbox, rehearses the deploy and data transfer, and finally cuts over.
-Your Heroku app is left intact throughout, so you can always roll back.
-
-### Install and run
-
-1. Install or update Claude Code to the latest version
-2. Make sure your Hatchbox account has an active subscription
-3. Create an API token at https://hatchbox.io/api_tokens
-4. Add `export HATCHBOX_API_TOKEN=<your token>` to your shell profile (e.g. `~/.zshrc`)
-5. Install the Heroku CLI, run `heroku login`, and confirm with `heroku auth:whoami`
-6. Install `jq` (`brew install jq`)
-7. In the Hatchbox dashboard, connect GitHub and grant it access to the repo of the Rails app you're migrating
-8. In the Hatchbox dashboard, add your SSH public key so you can `ssh deploy@<server-ip>` — the database restore runs from a shell on the server
-9. In the Hatchbox dashboard, create a cluster in the region closest to your Heroku app's region
-10. In that cluster, create a server with the `web` and `postgresql` roles, plus `redis` if you use Sidekiq or Redis, `worker` for any non-web Procfile entries, and `cron` if you use Heroku Scheduler — wait until it shows active
-11. Open a **new** terminal window so it picks up `HATCHBOX_API_TOKEN`, then start Claude Code from there
-12. Run `/plugin marketplace add hatchboxio/hatchbox-mcp`
-13. Run `/plugin install hatchbox@hatchbox`
-14. Quit and restart Claude Code, again from a terminal that has the token
-15. Run `/mcp` and confirm `hatchbox` is connected; if it isn't, reconnect it there
-16. Ask Claude to call `hatchbox_get_me` and confirm it returns your user
-17. `cd` into the Rails app's repo and make sure `git status` is clean
-18. Ask Claude to run the `migrate-from-heroku` skill on your Heroku app, giving it the Heroku app name
-19. Answer what it stops to ask for: your Heroku Scheduler jobs, approval of the generated `MIGRATION.md`, fresh credentials for any add-ons you're re-signing up for, and the output of the database restore commands you run on the server
-20. Stop after Phase 6 unless you have a custom domain you control and are prepared for a real cutover — Phase 7 has not been tested yet
-21. Report anything that was wrong, confusing, or needed a workaround at https://github.com/hatchboxio/hatchbox-mcp/issues, noting which phase it happened in
-
-### Updating
-
-1. Run `/plugin marketplace update hatchbox`
-2. Run `/plugin update hatchbox@hatchbox`
-3. Restart Claude Code
-
-Using a different MCP client? Configure the server directly as described in [Setup](#setup) — the
-skill itself is Claude Code only.
-
-## Development
-
-To work on `hatchbox-mcp` itself rather than just using it:
-
-```
+```bash
 git clone git@github.com:hatchboxio/hatchbox-mcp.git
 cd hatchbox-mcp
 npm install
-npm run dev    # run directly from src/ via tsx, no build step
+npm run dev    # run the legacy stdio server directly from src/ via tsx
 npm run build  # compile to build/
 npm start      # run the compiled build/index.js
-npm test       # run the test suite
-```
-
-To point an MCP client at your local build instead of the published package, use `node` with an absolute path in place of the `npx` command above:
-
-```json
-{
-  "command": "node",
-  "args": ["/absolute/path/to/hatchbox-mcp/build/index.js"]
-}
+npm test       # run the test suite (plugin manifest, skill checks, and legacy server tests)
 ```
 
 For local development against `bin/dev`, `HATCHBOX_BASE_URL` is typically `http://app.lvh.me:3000/api/v1`.
 
 ## Notes
 
-- The token has no scoping — it's effectively full access as the owning user, gated only by that user's account/subscription status. Treat it like a password.
+- Both OAuth 2.1 sessions and API tokens grant full access as the authenticating user, gated by that user's account and subscription status. Treat API tokens like passwords, and revoke OAuth grants or tokens you no longer need in your Hatchbox account settings.
 - Every endpoint is subscription-gated (402) except account discovery — a lapsed/never-paid account can't use the API.
