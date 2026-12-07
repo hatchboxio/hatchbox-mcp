@@ -36,9 +36,9 @@ There are two distinct 402s and they are only distinguishable by message:
 - *Payment method required* — subscribed, on trial, no card on file. Domains are gated behind
   this, and a migration needs a domain, so it must be resolved before Phase 7 regardless.
 
-A **401** means the MCP server is not authenticated — run `/mcp` in Claude Code to sign in to
-Hatchbox via OAuth (or, if authenticating with an API token, verify the token from
-https://hatchbox.io/api_tokens).
+If `hatchbox_get_me` isn't available or returns a **401**, the `hatchbox` MCP server isn't signed
+in — have the user run `/mcp`, select `hatchbox`, and sign in to Hatchbox in the browser (or, if
+they authenticate with an API token, check it at https://hatchbox.io/api_tokens).
 
 Do not proceed past Phase 0 until `hatchbox_get_me` returns a user.
 

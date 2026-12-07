@@ -182,7 +182,7 @@ On a Dockerfile cluster (the cluster's `deploy_strategy` is `docker`), each proc
 
 ## Legacy npm package & development
 
-The Node.js stdio server in `src/` (`@hatchbox/hatchbox-mcp` on npm) is legacy and superseded by the hosted Streamable HTTP server at `https://hatchbox.io/api/mcp`. It remains in this repository for reference and test coverage of the plugin and skills.
+The Node.js stdio server in `src/` (`@hatchbox/hatchbox-mcp` on npm) is legacy and superseded by the hosted Streamable HTTP server at `https://hatchbox.io/api/mcp`. It stays in this repository for now, and the skill tests check tool names against it.
 
 To run tests or work on this repository locally:
 
